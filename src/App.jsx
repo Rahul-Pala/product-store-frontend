@@ -1,4 +1,5 @@
 import { useState } from "react";
+import useAuth from "./hooks/useAuth";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
 import ProductForm from "./components/ProductForm";
@@ -6,25 +7,24 @@ import ProductList from "./components/ProductList";
 import LoginForm from "./components/LoginForm";
 import RegisterForm from "./components/RegisterForm";
 import ProductDetails from "./components/ProductDetails";
+import ReducerDemo from "./components/ReducerDemo";
+import CartDemo from "./components/CartDemo";
+import CartPage from "./components/CartPage";
 
 function App() {
-  const [token, setToken] = useState(null);
-  const [refreshKey, setRefreshKey] = useState(0);
-
-  const handleProductAdded = () => {
-    setRefreshKey((previousKey) => previousKey + 1);
-  };
+  const { token, setToken, user, setUser } = useAuth();
 
   const handleLogout = () => {
     setToken(null);
+    setUser(null);
   };
 
   return (
     <div>
-      <Navbar token={token} />
+      <Navbar />
 
       <p>{token ? "Authenticated" : "Not authenticated"}</p>
-
+      {user && <p>Role: {user.role}</p>}
       {token && <button onClick={handleLogout}>Logout</button>}
 
       <Routes>
@@ -32,25 +32,29 @@ function App() {
 
         <Route
           path="/products"
-          element={<ProductList refreshKey={refreshKey} />}
+          element={<ProductList />}
         />
 
-        <Route path="/login" element={<LoginForm setToken={setToken} />} />
+        <Route path="/login" element={<LoginForm />} />
 
         <Route path="/register" element={<RegisterForm />} />
 
         <Route
           path="/admin"
           element={
-            token ? (
-              <ProductForm token={token} onProductAdded={handleProductAdded} />
-            ) : (
+            !token ? (
               <Navigate to="/login" replace />
+            ) : user?.role === "admin" ? (
+              <ProductForm />
+            ) : (
+              <Navigate to="/products" replace />
             )
           }
         />
-
+        <Route path="/cart" element={<CartPage />} />
         <Route path="/products/:id" element={<ProductDetails />} />
+        <Route path="/reducer-demo" element={<ReducerDemo />} />
+        <Route path="/cart-demo" element={<CartDemo />} />
       </Routes>
     </div>
   );

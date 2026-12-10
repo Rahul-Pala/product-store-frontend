@@ -1,8 +1,15 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../hooks/useAuth";
 
-function LoginForm({ setToken }) {
+function LoginForm() {
+  const { setToken, setUser } = useAuth();
   const navigate = useNavigate();
+
+  const emailRef = useRef(null);
+  useEffect(() => {
+    emailRef.current.focus();
+  }, []);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -39,12 +46,12 @@ function LoginForm({ setToken }) {
       }
 
       setToken(data.token);
+      setUser(data.user);
 
       setSuccess("Login successful!");
       setPassword("");
 
       navigate("/products");
-
     } catch (err) {
       setError(err.message);
     } finally {
@@ -58,6 +65,7 @@ function LoginForm({ setToken }) {
 
       <form onSubmit={handleSubmit}>
         <input
+          ref={emailRef}
           type="email"
           placeholder="Enter email"
           value={email}
