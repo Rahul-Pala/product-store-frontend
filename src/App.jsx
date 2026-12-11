@@ -1,8 +1,7 @@
-import { useState } from "react";
+import ProtectedRoute from "./components/ProtectedRoute";
 import useAuth from "./hooks/useAuth";
 import { Routes, Route, Navigate } from "react-router-dom";
 import Navbar from "./components/Navbar";
-import ProductForm from "./components/ProductForm";
 import ProductList from "./components/ProductList";
 import LoginForm from "./components/LoginForm";
 import RegisterForm from "./components/RegisterForm";
@@ -10,6 +9,7 @@ import ProductDetails from "./components/ProductDetails";
 import ReducerDemo from "./components/ReducerDemo";
 import CartDemo from "./components/CartDemo";
 import CartPage from "./components/CartPage";
+import AdminDashboard from "./components/AdminDashboard";
 
 function App() {
   const { token, setToken, user, setUser } = useAuth();
@@ -30,10 +30,7 @@ function App() {
       <Routes>
         <Route path="/" element={<h2>Welcome to Product Store</h2>} />
 
-        <Route
-          path="/products"
-          element={<ProductList />}
-        />
+        <Route path="/products" element={<ProductList />} />
 
         <Route path="/login" element={<LoginForm />} />
 
@@ -42,13 +39,9 @@ function App() {
         <Route
           path="/admin"
           element={
-            !token ? (
-              <Navigate to="/login" replace />
-            ) : user?.role === "admin" ? (
-              <ProductForm />
-            ) : (
-              <Navigate to="/products" replace />
-            )
+            <ProtectedRoute requiredRole="admin">
+              <AdminDashboard />
+            </ProtectedRoute>
           }
         />
         <Route path="/cart" element={<CartPage />} />
