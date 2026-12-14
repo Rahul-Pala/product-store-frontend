@@ -1,69 +1,30 @@
 import { useState } from "react";
+import { useForm } from "react-hook-form";
 import useAuth from "../hooks/useAuth";
 
-// NEW: Receive onProductAdded function
-function ProductForm() {
+function ProductForm({ onProductAdded }) {
   const { token } = useAuth();
-  const [product, setProduct] = useState({
-    name: "",
-    price: "",
-    stock: "",
-  });
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors, isSubmitting },
+  } = useForm({
+    defaultValues: {
+      name: "",
+      price: "",
+      stock: "",
+    },
+  });
 
-    setProduct((previousProduct) => ({
-      ...previousProduct,
-      [name]: value,
-    }));
-  };
-
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-
+  const onSubmit = async (data) => {
     setError("");
     setSuccess("");
 
-    if (!token) {
-      setError("Please log in first");
-      return;
-    }
-
-    if (product.name.trim() === "") {
-      setError("Product name is required");
-      return;
-    }
-
-    if (
-      product.price === "" ||
-      !Number.isFinite(Number(product.price)) ||
-      Number(product.price) <= 0
-    ) {
-      setError("Price must be greater than zero");
-      return;
-    }
-
-    if (
-      product.stock === "" ||
-      Number(product.stock) < 0 ||
-      !Number.isInteger(Number(product.stock))
-    ) {
-      setError("Stock must be a non-negative whole number");
-      return;
-    }
-
-    const newProduct = {
-      name: product.name.trim(),
-      price: Number(product.price),
-      stock: Number(product.stock),
-    };
-
-    setLoading(true);
     try {
       const response = await fetch(
         "https://product-mysql-api-production.up.railway.app/products",
@@ -73,74 +34,107 @@ function ProductForm() {
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify(newProduct),
+          body: JSON.stringify({
+            name: data.name.trim(),
+            price: data.price,
+            stock: data.stock,
+          }),
         },
       );
 
-      const data = await response.json();
+      const result = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || data.error || "Failed to add product");
+        throw new Error(
+          result.message || result.error || "Failed to add product",
+        );
       }
 
       setSuccess("Product added successfully!");
 
-      setProduct({
-        name: "",
-        price: "",
-        stock: "",
-      });
+      reset();
 
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
+      onProductAdded();
+    } catch (error) {
+      setError(error.message);
     }
   };
 
   return (
-    <div>
+    <form onSubmit={handleSubmit(onSubmit)}>
       <h2>Add Product</h2>
 
-      <form onSubmit={handleSubmit}>
+      <div>
+        <label>Product Name</label>
+
         <input
-          type="text"
-          name="name"
-          placeholder="Enter product name"
-          value={product.name}
-          onChange={handleChange}
+          {...register("name", {
+            required: "Product name is required",
+            validate: (value) => {
+              if (value.trim() === "") {
+                return "Enter a valid product name";
+              }
+
+              return true;
+            },
+          })}
         />
+
+        {errors.name && <p style={{ color: "red" }}>{errors.name.message}</p>}
+      </div>
+
+      <div>
+        <label>Price</label>
 
         <input
           type="number"
-          name="price"
           step="0.01"
-          placeholder="Enter price"
-          value={product.price}
-          onChange={handleChange}
+          {...register("price", {
+            required: "Price is required",
+            valueAsNumber: true,
+            min: {
+              value: 0.01,
+              message: "Price must be greater than zero",
+            },
+          })}
         />
+
+        {errors.price && <p style={{ color: "red" }}>{errors.price.message}</p>}
+      </div>
+
+      <div>
+        <label>Stock</label>
 
         <input
           type="number"
-          name="stock"
-          placeholder="Enter stock"
-          value={product.stock}
-          onChange={handleChange}
+          {...register("stock", {
+            required: "Stock is required",
+            valueAsNumber: true,
+            min: {
+              value: 0,
+              message: "Stock cannot be negative",
+            },
+            validate: (value) => {
+              if (!Number.isInteger(value)) {
+                return "Stock must be a whole number";
+              }
+
+              return true;
+            },
+          })}
         />
 
-        <button type="submit" disabled={loading}>
-          {loading ? "Adding product..." : "Add Product"}
-        </button>
-      </form>
+        {errors.stock && <p style={{ color: "red" }}>{errors.stock.message}</p>}
+      </div>
+
+      <button type="submit" disabled={isSubmitting}>
+        {isSubmitting ? "Adding product..." : "Add Product"}
+      </button>
 
       {error && <p style={{ color: "red" }}>{error}</p>}
 
       {success && <p style={{ color: "green" }}>{success}</p>}
-
-      <p>Product Name: {product.name}</p>
-      <p>Product Price: {product.price}</p>
-      <p>Product Stock: {product.stock}</p>
-    </div>
+    </form>
   );
 }
 

@@ -10,6 +10,10 @@ import ReducerDemo from "./components/ReducerDemo";
 import CartDemo from "./components/CartDemo";
 import CartPage from "./components/CartPage";
 import AdminDashboard from "./components/AdminDashboard";
+import EditProductForm from "./components/EditProductForm";
+import ContactForm from "./components/ContactForm";
+import { Button } from "@/components/ui/button";
+import HomePage from "./components/HomePage";
 
 function App() {
   const { token, setToken, user, setUser } = useAuth();
@@ -22,13 +26,23 @@ function App() {
   return (
     <div>
       <Navbar />
+      <div className="flex flex-wrap gap-4 p-6">
+        <Button>Order Now</Button>
 
+        <Button variant="secondary">Explore Flavours</Button>
+
+        <Button variant="outline">Contact Us</Button>
+
+        <button className="bg-raspberry text-white px-6 py-2 rounded-lg">
+          Tailwind Button
+        </button>
+      </div>
       <p>{token ? "Authenticated" : "Not authenticated"}</p>
       {user && <p>Role: {user.role}</p>}
       {token && <button onClick={handleLogout}>Logout</button>}
 
       <Routes>
-        <Route path="/" element={<h2>Welcome to Product Store</h2>} />
+        <Route path="/" element={<HomePage />} />
 
         <Route path="/products" element={<ProductList />} />
 
@@ -41,6 +55,16 @@ function App() {
           element={
             <ProtectedRoute requiredRole="admin">
               <AdminDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route path="/contact" element={<ContactForm />} />
+
+        <Route
+          path="/admin/products/:id/edit"
+          element={
+            <ProtectedRoute requiredRole="admin">
+              <EditProductForm />
             </ProtectedRoute>
           }
         />

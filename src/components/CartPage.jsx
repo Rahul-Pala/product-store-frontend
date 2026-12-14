@@ -1,4 +1,5 @@
 import useCart from "../hooks/useCart";
+import CheckoutButton from "./CheckoutButton";
 
 function CartPage() {
   const { cart, dispatch, totalPrice, totalItems } = useCart();
@@ -20,6 +21,7 @@ function CartPage() {
           <p>Subtotal: ${(item.price * item.quantity).toFixed(2)}</p>
 
           <button
+            disabled={item.quantity >= item.stock}
             onClick={() =>
               dispatch({
                 type: "INCREASE_QUANTITY",
@@ -51,6 +53,8 @@ function CartPage() {
           >
             Remove
           </button>
+
+          <CheckoutButton item={item} />
 
           <hr />
         </div>

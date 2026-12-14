@@ -1,9 +1,14 @@
 import { useState, useEffect } from "react";
 
-function useFetch(url) {
+function useFetch(url, externalRefreshKey = 0) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const refetch = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -38,9 +43,9 @@ function useFetch(url) {
     fetchData();
 
     return () => controller.abort();
-  }, [url]);
+  }, [url, refreshKey, externalRefreshKey]);
 
-  return { data, loading, error };
+  return { data, loading, error, refetch };
 }
 
 export default useFetch;

@@ -1,20 +1,26 @@
+import { useState } from "react";
 import ProductForm from "./ProductForm";
 import AdminProductList from "./AdminProductList";
 
 function AdminDashboard() {
-    return (
-        <div>
-            <h1>Admin Dashboard</h1>
+  const [refreshKey, setRefreshKey] = useState(0);
 
-            <ProductForm />
+  const handleProductAdded = () => {
+    setRefreshKey((prev) => prev + 1);
+  };
+  return (
+    <div>
+      <h1>Admin Dashboard</h1>
 
-            <hr />
+      <ProductForm onProductAdded={handleProductAdded} />
 
-            <h2>Manage Products</h2>
+      <hr />
 
-            <AdminProductList />
-        </div>
-    );
+      <h2>Manage Products</h2>
+
+      <AdminProductList refreshKey={refreshKey} />
+    </div>
+  );
 }
 
 export default AdminDashboard;
