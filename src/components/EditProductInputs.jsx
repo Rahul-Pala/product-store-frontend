@@ -1,95 +1,58 @@
-import { useState } from "react";
-import useAuth from "../hooks/useAuth";
-import { useNavigate } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import useFetch from "../hooks/useFetch";
+import ProductForm from "./ProductForm";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 
-function EditProductInputs({ product }) {
-  const { token } = useAuth();
-  const navigate = useNavigate();
+function EditProductForm() {
+  const { id } = useParams();
 
-  const [name, setName] = useState(product.name);
-  const [price, setPrice] = useState(product.price);
-  const [stock, setStock] = useState(product.stock);
+  const {
+    data: product,
+    loading,
+    error,
+  } = useFetch(`${import.meta.env.VITE_API_URL}/products/${id}`);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  if (loading) {
+    return (
+      <LoaderCircle className="size-10 animate-spin text-raspberry mx-auto my-24" />
+    );
+  }
 
-    const updatedProduct = {
-      name: name.trim(),
-      price: Number(price),
-      stock: Number(stock),
-    };
-
-    if (
-      !updatedProduct.name ||
-      !Number.isFinite(updatedProduct.price) ||
-      updatedProduct.price <= 0 ||
-      String(stock).trim() === "" ||
-      !Number.isInteger(updatedProduct.stock) ||
-      updatedProduct.stock < 0
-    ) {
-      alert("Please enter valid product details");
-      return;
-    }
-
-    try {
-      const response = await fetch(
-        `https://product-mysql-api-production.up.railway.app/products/${product.id}`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify(updatedProduct),
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to update product");
-      }
-
-      alert("Product updated successfully");
-
-      navigate("/admin");
-    } catch (error) {
-      alert(error.message);
-    }
-  };
+  if (error || !product) {
+    return (
+      <p className="text-red-600 text-center py-20">
+        {error || "Product not found"}
+      </p>
+    );
+  }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <label>Product Name</label>
-      <input
-        type="text"
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        required
-      />
+    <main className="max-w-4xl mx-auto px-6 py-12">
+      <Link
+        to="/admin"
+        className="inline-flex items-center gap-2 text-raspberry mb-8"
+      >
+        <ArrowLeft className="size-5" />
+        Back to Dashboard
+      </Link>
 
-      <label>Price</label>
-      <input
-        type="number"
-        step="0.01"
-        value={price}
-        onChange={(e) => setPrice(e.target.value)}
-        required
-      />
+      <h1 className="font-heading text-4xl font-bold">Edit Product</h1>
 
-      <label>Stock</label>
-      <input
-        type="number"
-        value={stock}
-        onChange={(e) => setStock(e.target.value)}
-        required
-      />
+      <p className="text-chocolate/70 mt-3 mb-8">
+        Update the details for {product.name}.
+      </p>
 
-      <button type="submit">Update Product</button>
+      <div className="bg-white border rounded-3xl p-6 md:p-8">
+        <img
+          src={product.image || "/images/gelato-hero.jpg"}
+          alt={product.name}
+          className="size-32 object-cover rounded-2xl mb-8"
+        />
 
-      <button type="button" onClick={() => navigate("/admin")}>
-        Cancel
-      </button>
-    </form>
+        <ProductForm key={product.id} product={product} />
+      </div>
+    </main>
   );
 }
 
-export default EditProductInputs;
+export default EditProductForm;

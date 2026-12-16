@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import useAuth from "../hooks/useAuth";
 import useCart from "../hooks/useCart";
+import { Button } from "@/components/ui/button";
+import { LoaderCircle, ShoppingBag } from "lucide-react";
 
 function CheckoutButton({ item }) {
   const { token } = useAuth();
@@ -25,20 +27,17 @@ function CheckoutButton({ item }) {
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "https://product-mysql-api-production.up.railway.app/orders",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            productId: item.id,
-            quantity: item.quantity,
-          }),
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/orders`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
-      );
+        body: JSON.stringify({
+          productId: item.id,
+          quantity: item.quantity,
+        }),
+      });
 
       const data = await response.json();
 
@@ -60,9 +59,19 @@ function CheckoutButton({ item }) {
   };
 
   return (
-    <button onClick={handleCheckout} disabled={loading}>
+    <Button
+      onClick={handleCheckout}
+      disabled={loading}
+      className="rounded-full px-6 h-10"
+    >
+      {loading ? (
+        <LoaderCircle className="size-4 animate-spin" />
+      ) : (
+        <ShoppingBag className="size-4" />
+      )}
+
       {loading ? "Placing order..." : "Place Order"}
-    </button>
+    </Button>
   );
 }
 

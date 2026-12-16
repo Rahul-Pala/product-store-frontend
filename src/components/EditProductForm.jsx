@@ -10,7 +10,7 @@ function EditProductForm() {
     loading,
     error,
   } = useFetch(
-    `https://product-mysql-api-production.up.railway.app/products/${id}`,
+    fetch(`${import.meta.env.VITE_API_URL}/products/${id}`),
   );
 
   if (loading) return <p>Loading product...</p>;

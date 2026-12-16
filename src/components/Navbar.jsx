@@ -1,78 +1,101 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { ShoppingBag, UserRound, IceCreamCone, Menu, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import {
+  ShoppingBag,
+  UserRound,
+  IceCreamCone,
+  Menu,
+  X,
+  LogOut,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import useAuth from "../hooks/useAuth";
 import useCart from "../hooks/useCart";
 
 function Navbar() {
-  const { token, user } = useAuth();
+  const { token, user, setToken, setUser } = useAuth();
   const { totalItems } = useCart();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    setToken(null);
+    setUser(null);
+    setIsMenuOpen(false);
+    navigate("/");
+  };
+
+  const links = [
+    { name: "Home", path: "/" },
+    { name: "Our Flavours", path: "/products" },
+    { name: "Contact", path: "/contact" },
+  ];
+
+  if (token && user?.role === "admin") {
+    links.push({ name: "Admin", path: "/admin" });
+  }
 
   return (
     <nav className="sticky top-0 z-50 bg-cream border-b border-chocolate/10">
-      <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between gap-4">
         {/* Logo */}
-        <Link to="/" className="flex items-center gap-2">
+        <Link
+          to="/"
+          onClick={() => setIsMenuOpen(false)}
+          className="flex items-center gap-2 shrink-0"
+        >
           <IceCreamCone className="size-8 text-raspberry" />
 
-          <span className="font-heading text-2xl font-bold text-raspberry">
+          <span className="font-heading text-xl sm:text-2xl font-bold text-raspberry">
             Gelato Bliss.
           </span>
         </Link>
 
-        {/* Navigation Links */}
-        <div className="hidden md:flex items-center gap-8 font-medium text-sm">
-          <Link to="/" className="hover:text-raspberry transition-colors">
-            Home
-          </Link>
-
-          <Link
-            to="/products"
-            className="hover:text-raspberry transition-colors"
-          >
-            Our Flavours
-          </Link>
-
-          <Link
-            to="/contact"
-            className="hover:text-raspberry transition-colors"
-          >
-            Contact
-          </Link>
-
-          {token && user?.role === "admin" && (
+        {/* Desktop Navigation */}
+        <div className="hidden lg:flex items-center gap-6 font-medium text-sm">
+          {links.map((link) => (
             <Link
-              to="/admin"
+              key={link.path}
+              to={link.path}
               className="hover:text-raspberry transition-colors"
             >
-              Admin
+              {link.name}
             </Link>
-          )}
+          ))}
         </div>
 
         {/* Right Side */}
-        <div className="flex items-center gap-5">
-          {!token && (
-            <div className="hidden lg:flex items-center gap-3">
-              <Link
-                to="/login"
-                className="flex items-center gap-1 hover:text-raspberry"
-              >
-                <UserRound className="size-5" />
-                <span className="text-sm">Login</span>
-              </Link>
+        <div className="flex items-center gap-4">
+          <div className="hidden lg:flex items-center gap-4">
+            {!token ? (
+              <>
+                <Link
+                  to="/login"
+                  className="flex items-center gap-1 text-sm hover:text-raspberry"
+                >
+                  <UserRound className="size-5" />
+                  Login
+                </Link>
 
-              <Link to="/register" className="text-sm hover:text-raspberry">
-                Register
-              </Link>
-            </div>
-          )}
+                <Link to="/register" className="text-sm hover:text-raspberry">
+                  Register
+                </Link>
+              </>
+            ) : (
+              <button
+                onClick={handleLogout}
+                className="flex items-center gap-2 text-sm hover:text-raspberry"
+              >
+                <LogOut className="size-5" />
+                Logout
+              </button>
+            )}
+          </div>
 
           {/* Shopping Cart */}
           <Link
             to="/cart"
+            onClick={() => setIsMenuOpen(false)}
             className="relative hover:text-raspberry"
             aria-label={`Shopping cart, ${totalItems} items`}
           >
@@ -85,44 +108,40 @@ function Navbar() {
             )}
           </Link>
 
-          {/* Order Button */}
           <Button
             asChild
-            className="hidden sm:inline-flex rounded-full px-6 h-10"
+            className="hidden xl:inline-flex rounded-full px-6 h-10"
           >
             <Link to="/products">Order Now</Link>
           </Button>
 
+          {/* Mobile Menu Button */}
           <button
-            className="md:hidden"
+            className="lg:hidden"
             onClick={() => setIsMenuOpen(!isMenuOpen)}
             aria-label={isMenuOpen ? "Close menu" : "Open menu"}
             aria-expanded={isMenuOpen}
           >
-            {isMenuOpen ? (
-              <X className="size-6" />
-            ) : (
-              <Menu className="size-6" />
-            )}
+            {isMenuOpen ? <X size={26} /> : <Menu size={26} />}
           </button>
         </div>
       </div>
+
       {/* Mobile Navigation */}
       {isMenuOpen && (
-        <div className="md:hidden border-t border-chocolate/10 px-6 py-5 flex flex-col gap-4">
-          <Link to="/" onClick={() => setIsMenuOpen(false)}>
-            Home
-          </Link>
+        <div className="lg:hidden border-t border-chocolate/10 px-6 py-5 flex flex-col gap-5">
+          {links.map((link) => (
+            <Link
+              key={link.path}
+              to={link.path}
+              onClick={() => setIsMenuOpen(false)}
+              className="hover:text-raspberry"
+            >
+              {link.name}
+            </Link>
+          ))}
 
-          <Link to="/products" onClick={() => setIsMenuOpen(false)}>
-            Our Flavours
-          </Link>
-
-          <Link to="/contact" onClick={() => setIsMenuOpen(false)}>
-            Contact
-          </Link>
-
-          {!token && (
+          {!token ? (
             <>
               <Link to="/login" onClick={() => setIsMenuOpen(false)}>
                 Login
@@ -132,15 +151,17 @@ function Navbar() {
                 Register
               </Link>
             </>
+          ) : (
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-2 text-raspberry"
+            >
+              <LogOut className="size-5" />
+              Logout
+            </button>
           )}
 
-          {token && user?.role === "admin" && (
-            <Link to="/admin" onClick={() => setIsMenuOpen(false)}>
-              Admin
-            </Link>
-          )}
-
-          <Button asChild className="rounded-full h-10">
+          <Button asChild className="rounded-full h-11">
             <Link to="/products" onClick={() => setIsMenuOpen(false)}>
               Order Now
             </Link>
