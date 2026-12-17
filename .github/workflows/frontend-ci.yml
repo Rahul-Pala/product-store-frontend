@@ -29,3 +29,6 @@ jobs:
         run: npm run build
         env:
           VITE_API_URL: https://gelato-bliss-api.onrender.com
+
+      - name: Test deployment protection
+        run: exit 1
